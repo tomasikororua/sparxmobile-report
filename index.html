@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPARXMOBILE: Interactive Business Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: "Calm Neutral & Eco Green" -->
+    <!-- Application Structure Plan: A top-down, narrative-driven, single-page application. The structure guides the user from a high-level strategic outlook to the granular details of the market and recommendations. Navigation is handled via a sticky top bar that allows users to jump between key sections: 1. Strategic Outlook (Executive Summary), 2. Market Deep Dive (Dynamics, Competition), 3. SWOT Analysis, 4. Strategic Recommendations. This structure was chosen to mirror a logical business discovery process, making it intuitive for a stakeholder to absorb the information sequentially or jump to a specific area of interest. Interactive charts will visualize market growth and competitive positioning, while tabbed interfaces will present the phased strategic recommendations, making the dense information highly digestible. -->
+    <!-- Visualization & Content Choices: 
+        - Market Growth Chart: Report Info -> APAC CAGR (11.3%-13.5%). Goal -> Visualize market potential. Viz Method -> Bar Chart (Chart.js/Canvas). Interaction -> Tooltips on hover showing growth range. Justification -> A bar chart is immediately understandable for showing growth rates. Library -> Chart.js.
+        - Competitive Landscape: Report Info -> List of competitors and their attributes. Goal -> Compare SPARXMOBILE's positioning. Viz Method -> Interactive HTML Table. Interaction -> Clicking a competitor row highlights it and shows a summary card. Justification -> A table provides a structured comparison, and the interactive card gives more detail without cluttering the UI. Library/Method -> Vanilla JS + Tailwind.
+        - SWOT Analysis: Report Info -> SWOT points. Goal -> Organize strategic factors. Viz Method -> Four-quadrant layout (HTML/Tailwind Grid). Interaction -> Hovering over a point can reveal a slightly expanded explanation. Justification -> This is the standard, universally understood layout for a SWOT. Method -> HTML/Tailwind.
+        - Strategic Recommendations: Report Info -> Phased recommendations. Goal -> Present a clear action plan. Viz Method -> Tabbed interface for Phase 1, 2, and 3. Interaction -> Clicking tabs reveals the detailed recommendations for each phase. Justification -> Tabs prevent an overwhelmingly long list and allow the user to focus on one phase at a time. Method -> Vanilla JS + Tailwind.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #333;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #4CAF50;
+            border-bottom: 2px solid #4CAF50;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .tab-btn {
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            background-color: #4CAF50;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .competitor-card {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 font-bold text-xl text-gray-800">
+                        SPARX<span class="text-green-500">MOBILE</span>
+                    </div>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a onclick="scrollToSection('outlook')" class="nav-link active px-3 py-2 rounded-md text-sm font-medium text-gray-700">Strategic Outlook</a>
+                        <a onclick="scrollToSection('market')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-gray-700">Market Deep Dive</a>
+                        <a onclick="scrollToSection('swot')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-gray-700">SWOT Analysis</a>
+                        <a onclick="scrollToSection('recommendations')" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-gray-700">Recommendations</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <select onchange="scrollToSection(this.value)" class="block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm rounded-md">
+                        <option value="outlook">Strategic Outlook</option>
+                        <option value="market">Market Deep Dive</option>
+                        <option value="swot">SWOT Analysis</option>
+                        <option value="recommendations">Recommendations</option>
+                    </select>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+        <section id="outlook" class="mb-16 scroll-mt-20">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4 text-center">Strategic Outlook for SPARXMOBILE</h1>
+            <p class="text-center text-lg text-gray-600 max-w-3xl mx-auto mb-8">This interactive report presents a comprehensive analysis of the market viability and strategic positioning for SPARXMOBILE in Fiji. The assessment validates the business concept as a timely venture, capitalizing on global trends towards convenience and local adoption of digital technologies.</p>
+            <div class="grid md:grid-cols-2 gap-8 items-center">
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-xl font-semibold mb-3 text-green-600">Core Value Proposition</h3>
+                    <p class="text-gray-700 mb-4">SPARXMOBILE's digital-first strategy, centered on online booking and mobile payments, represents its most significant competitive advantage. It addresses a distinct market gap left by fixed-location competitors who have not embraced modern digital platforms.</p>
+                    <div class="flex items-center text-sm">
+                        <span class="inline-block bg-green-100 text-green-800 rounded-full px-3 py-1 mr-2">First-Mover Advantage</span>
+                        <span class="inline-block bg-blue-100 text-blue-800 rounded-full px-3 py-1">Digital Native</span>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg border-l-4 border-red-500">
+                    <h3 class="text-xl font-semibold mb-3 text-red-600">Identified Risks & Opportunities</h3>
+                    <p class="text-gray-700">The initial business plan underestimates critical operational risks like Suva's traffic congestion and the prolonged wet season. Conversely, substantial and largely untapped B2B market opportunities exist within Fiji's thriving tourism and corporate sectors.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="market" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-8 text-center">Market Deep Dive</h2>
+            <div class="bg-white p-6 md:p-8 rounded-lg shadow-lg mb-12">
+                <h3 class="text-2xl font-semibold mb-4 text-center">Fijian Market Dynamics & Growth Drivers</h3>
+                 <p class="text-center text-gray-600 max-w-3xl mx-auto mb-8">The viability of SPARXMOBILE is supported by powerful converging trends. The Asia-Pacific mobile car wash market is the fastest-growing globally, and locally, Fijian consumers demonstrate a strong and accelerating appetite for digital convenience, validated by high internet penetration and massive adoption of mobile payment platforms like M-PAiSA.</p>
+                <div class="chart-container mx-auto">
+                    <canvas id="marketGrowthChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 md:p-8 rounded-lg shadow-lg">
+                <h3 class="text-2xl font-semibold mb-4 text-center">Competitive Landscape (Suva-Nasinu Corridor)</h3>
+                <p class="text-center text-gray-600 max-w-3xl mx-auto mb-8">The market is fragmented with fixed-location operators who lack a modern, tech-integrated mobile service. This creates a clear opportunity for SPARXMOBILE to become the market leader in convenience. Click on a competitor below to see more details.</p>
+                <div class="grid lg:grid-cols-2 gap-8 items-start">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Model</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pricing</th>
+                                </tr>
+                            </thead>
+                            <tbody id="competitorTableBody" class="bg-white divide-y divide-gray-200">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="competitorDetailCard" class="bg-gray-50 p-6 rounded-lg competitor-card border-l-4 border-green-500 min-h-[200px]">
+                        <h4 id="competitorName" class="font-bold text-xl mb-2 text-gray-800">SPARXmobile (Proposed)</h4>
+                        <p id="competitorDescription" class="text-gray-600 mb-4">Full-service mobile detailing with an eco-friendly focus. Aims to serve busy professionals, families, and corporate fleets through a modern, app-based booking system.</p>
+                        <div id="competitorTags" class="flex flex-wrap gap-2 text-sm">
+                            <span class="bg-green-100 text-green-800 px-2 py-1 rounded">Mid-to-Premium</span>
+                            <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">Booking App</span>
+                            <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded">B2B & B2C</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="swot" class="mb-16 scroll-mt-20">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-8 text-center">Consolidated SWOT Analysis</h2>
+             <p class="text-center text-gray-600 max-w-3xl mx-auto mb-8">This enhanced SWOT analysis integrates key findings to provide a strategic perspective on SPARXMOBILE's position, highlighting the critical internal and external factors that will shape its success.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-green-50 p-6 rounded-lg shadow">
+                    <h3 class="text-2xl font-semibold mb-4 text-green-700">Strengths</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>First-Mover Advantage:</strong> First professional, tech-integrated mobile service in Suva.</li>
+                        <li><strong>Strong Value Proposition:</strong> Addresses the growing market demand for convenience.</li>
+                        <li><strong>Digital Native Model:</strong> Aligns perfectly with local adoption of M-PAiSA and high internet penetration.</li>
+                        <li><strong>Eco-Friendly Positioning:</strong> Powerful marketing differentiator and regulatory advantage.</li>
+                    </ul>
+                </div>
+                <div class="bg-red-50 p-6 rounded-lg shadow">
+                    <h3 class="text-2xl font-semibold mb-4 text-red-700">Weaknesses</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Vulnerability to Traffic:</strong> Suva-Nasinu congestion threatens profitability and reliability.</li>
+                        <li><strong>Weather Dependency:</strong> Prolonged wet season (Nov-April) can disrupt core services.</li>
+                        <li><strong>Inexperience in Detailing:</strong> Lead Detailer requires a steep learning curve for quality control.</li>
+                        <li><strong>Risky Satisfaction Guarantee:</strong> A free re-service is financially unsustainable for a mobile unit.</li>
+                    </ul>
+                </div>
+                <div class="bg-blue-50 p-6 rounded-lg shadow">
+                    <h3 class="text-2xl font-semibold mb-4 text-blue-700">Opportunities</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Untapped B2B/Fleet Market:</strong> Recurring revenue from rental cars, corporate fleets, and tour operators.</li>
+                        <li><strong>Hospitality & Residential Partnerships:</strong> Access to concentrated customer bases at hotels and apartments.</li>
+                        <li><strong>Subscription Models:</strong> Build loyalty and predictable revenue with monthly/bi-weekly packages.</li>
+                        <li><strong>Geographic Expansion:</strong> Potential to replicate the model in Nadi and Lautoka.</li>
+                    </ul>
+                </div>
+                <div class="bg-yellow-50 p-6 rounded-lg shadow">
+                    <h3 class="text-2xl font-semibold mb-4 text-yellow-700">Threats</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700">
+                        <li><strong>Rising Fuel Costs:</strong> Directly erodes profit margins if not managed.</li>
+                        <li><strong>Economic Downturn:</strong> Premium services are vulnerable to reduced discretionary spending.</li>
+                        <li><strong>New Mobile Competitors:</strong> Success could attract copycat businesses.</li>
+                        <li><strong>Stricter Environmental Regulations:</strong> Future laws could increase compliance costs.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="recommendations" class="scroll-mt-20">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-8 text-center">Strategic Recommendations for Success</h2>
+            <p class="text-center text-gray-600 max-w-3xl mx-auto mb-8">To maximize success, SPARXMOBILE should adopt a phased approach focused on mitigating key risks, establishing a stable financial foundation, and then scaling strategically. Select a phase below to view the detailed action plan.</p>
+            <div>
+                <div class="flex justify-center mb-6 border-b border-gray-200">
+                    <button class="tab-btn active text-lg font-medium py-2 px-6" onclick="openTab('phase1')">Phase 1: De-Risking (First 3-6 Months)</button>
+                    <button class="tab-btn text-lg font-medium py-2 px-6" onclick="openTab('phase2')">Phase 2: Growth (Months 6-18)</button>
+                    <button class="tab-btn text-lg font-medium py-2 px-6" onclick="openTab('phase3')">Phase 3: Scaling (Months 18+)</button>
+                </div>
+                <div id="phase1" class="tab-content">
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-green-500">
+                            <h4 class="font-bold text-lg mb-2">Prioritize B2B Contracts</h4>
+                            <p class="text-gray-600">Focus sales efforts on securing 2-3 foundational B2B clients (rental car agencies, tour operators) to provide a stable, predictable revenue base before a broad B2C marketing launch.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-green-500">
+                            <h4 class="font-bold text-lg mb-2">Refine Operational Model</h4>
+                            <p class="text-gray-600">Implement a geographical zoning strategy to combat traffic. Dedicate specific days to specific zones (e.g., Mondays in CBD) to minimize travel time and maximize daily appointments.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-green-500">
+                            <h4 class="font-bold text-lg mb-2">Develop Wet-Weather Strategy</h4>
+                            <p class="text-gray-600">Market "Interior Only" packages to maintain revenue during rain. For B2C, offer a "Rain-Check" policy (complimentary exterior touch-up) instead of a full re-wash guarantee.</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="phase2" class="tab-content hidden">
+                     <div class="grid md:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-blue-500">
+                            <h4 class="font-bold text-lg mb-2">Launch Tiered Subscription Models</h4>
+                            <p class="text-gray-600">Introduce "SPARXmobile Club" packages (e.g., "Monthly Shine") at a discounted rate for recurring bookings to build customer loyalty and create predictable revenue streams.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-blue-500">
+                            <h4 class="font-bold text-lg mb-2">Aggressively Pursue Partnerships</h4>
+                            <p class="text-gray-600">Formalize proposals for hotels and large office buildings. Arrange on-site "Wash Days" to service multiple vehicles at one location, maximizing time and operational efficiency.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-blue-500">
+                            <h4 class="font-bold text-lg mb-2">Expand High-Margin Services</h4>
+                            <p class="text-gray-600">Transition "Ceramic Coating" from a simple upsell to a core premium service. Invest in advanced training and market it directly to owners of new or high-value vehicles.</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="phase3" class="tab-content hidden">
+                     <div class="grid md:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-purple-500">
+                            <h4 class="font-bold text-lg mb-2">Invest in a Dedicated Mobile App</h4>
+                            <p class="text-gray-600">Transition from a third-party system like Jobber to a custom-branded app to enhance brand identity, strengthen customer relationships, and enable sophisticated marketing tools.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-purple-500">
+                            <h4 class="font-bold text-lg mb-2">Plan for Geographic Expansion</h4>
+                            <p class="text-gray-600">Use operational data from the Suva launch to develop a formal business case for expanding SPARXmobile services to Fiji's second major economic hub, Nadi and Lautoka.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-purple-500">
+                            <h4 class="font-bold text-lg mb-2">Deploy a Second Vehicle/Team</h4>
+                            <p class="text-gray-600">Once demand exceeds capacity, use data on profitable zones and peak demand times to strategically deploy a second team and vehicle to maximize return on investment.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-sm">
+            <p>&copy; 2025 SPARXMOBILE Strategic Analysis. For informational purposes only.</p>
+        </div>
+    </footer>
+
+    <script>
+        const competitorData = [
+            { name: 'SPARXmobile (Proposed)', model: 'Mobile', pricing: 'Mid-to-Premium', description: 'Full-service mobile detailing with an eco-friendly focus. Aims to serve busy professionals, families, and corporate fleets through a modern, app-based booking system.', tags: ['Mid-to-Premium', 'Booking App', 'B2B & B2C'] },
+            { name: 'Auto Spa Clean Ltd', model: 'Fixed', pricing: 'Budget-to-Mid', description: 'A traditional operator with locations in Suva and Nadi. Relies on its physical location and direct inquiries rather than a sophisticated digital strategy.', tags: ['Budget-to-Mid', 'Directory Listings', 'General Owners'] },
+            { name: 'Auto Detailing Fiji', model: 'Fixed', pricing: 'Premium', description: 'Serves the premium end of the market, using Instagram to showcase specialized services like paint correction and ceramic coatings. Focuses on high-value, low-volume aesthetic work.', tags: ['Premium', 'Instagram', 'Enthusiasts'] },
+            { name: 'Ranias Car Wash', model: 'Fixed', pricing: 'Budget', description: 'A traditional car wash competing primarily on price and physical location. Offers exterior wash, interior vacuum, and tyre services.', tags: ['Budget', 'Basic Website', 'Routine Cleaning'] },
+            { name: 'TotalEnergies JET WASH', model: 'Fixed', pricing: 'Budget', description: 'High-pressure self-service and automated wash stations at fuel stops. Caters to the quick-wash, price-conscious segment.', tags: ['Budget', 'Corporate Website', 'Self-Service'] }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const competitorTableBody = document.getElementById('competitorTableBody');
+            competitorData.forEach((comp, index) => {
+                const row = document.createElement('tr');
+                row.className = 'cursor-pointer hover:bg-gray-100';
+                row.onclick = () => showCompetitorDetails(index);
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${comp.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${comp.model}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${comp.pricing}</td>
+                `;
+                competitorTableBody.appendChild(row);
+            });
+
+            const marketGrowthCtx = document.getElementById('marketGrowthChart').getContext('2d');
+            new Chart(marketGrowthCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Asia-Pacific Mobile Car Wash Market'],
+                    datasets: [{
+                        label: 'Projected Compound Annual Growth Rate (CAGR)',
+                        data: [13.5],
+                        backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 15,
+                            title: {
+                                display: true,
+                                text: 'Growth Rate (%)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: 'Projected Market Growth (CAGR: 11.3% to 13.5%)',
+                            font: { size: 16 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Projected Growth: 11.3% - ${context.raw}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('.nav-link');
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        navLinks.forEach(link => {
+                            link.classList.remove('active');
+                            if (link.getAttribute('onclick').includes(entry.target.id)) {
+                                link.classList.add('active');
+                            }
+                        });
+                    }
+                });
+            }, { rootMargin: '-50% 0px -50% 0px' });
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+        });
+        
+        function showCompetitorDetails(index) {
+            const competitor = competitorData[index];
+            document.getElementById('competitorName').textContent = competitor.name;
+            document.getElementById('competitorDescription').textContent = competitor.description;
+            const tagsContainer = document.getElementById('competitorTags');
+            tagsContainer.innerHTML = '';
+            const tagColors = {
+                'Mid-to-Premium': 'bg-green-100 text-green-800',
+                'Booking App': 'bg-blue-100 text-blue-800',
+                'B2B & B2C': 'bg-yellow-100 text-yellow-800',
+                'Budget-to-Mid': 'bg-yellow-100 text-yellow-800',
+                'Directory Listings': 'bg-gray-100 text-gray-800',
+                'General Owners': 'bg-purple-100 text-purple-800',
+                'Premium': 'bg-indigo-100 text-indigo-800',
+                'Instagram': 'bg-pink-100 text-pink-800',
+                'Enthusiasts': 'bg-red-100 text-red-800',
+                'Budget': 'bg-yellow-100 text-yellow-800',
+                'Basic Website': 'bg-gray-100 text-gray-800',
+                'Routine Cleaning': 'bg-blue-100 text-blue-800',
+                'Corporate Website': 'bg-gray-100 text-gray-800',
+                'Self-Service': 'bg-orange-100 text-orange-800',
+            };
+            competitor.tags.forEach(tag => {
+                const span = document.createElement('span');
+                span.className = `px-2 py-1 rounded ${tagColors[tag] || 'bg-gray-100 text-gray-800'}`;
+                span.textContent = tag;
+                tagsContainer.appendChild(span);
+            });
+
+            const rows = document.querySelectorAll('#competitorTableBody tr');
+            rows.forEach((row, i) => {
+                if (i === index) {
+                    row.classList.add('bg-green-50');
+                } else {
+                    row.classList.remove('bg-green-50');
+                }
+            });
+        }
+
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function openTab(tabName) {
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.add('hidden'));
+            document.getElementById(tabName).classList.remove('hidden');
+
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`.tab-btn[onclick="openTab('${tabName}')"]`).classList.add('active');
+        }
+
+    </script>
+</body>
+</html>
